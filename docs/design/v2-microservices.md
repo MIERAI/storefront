@@ -430,7 +430,7 @@ UPDATE stock SET available = available - $qty, reserved = reserved + $qty
 |---|---|
 | M0 | ✅ 本设计书 v0.3 批准（#8、#9） |
 | M1 | ✅ **28 / 29（97%）**，过关线 95%（R1–R5 + R4.1；api-factory `docs/design/storefront-v2-readiness.md` v0.7）。分母从 28 变成 29：端到端骨架发现少了"商品登记时建库存记录"（M13）。剩下 J1（批量任务，R6）。catalog 项目：327 个验收用例（人写 21 / 自动 68 / 差分 238），手写只有 `main.go` + 迁移 |
-| M2 | 🟡 **dev + staging 已上线，prod 待晋级（用户批准）**：storefront #10（catalog）、#11（web 走 catalog）；gitops-manifests #123（catalog 应用）、#124（dev 的 web 设 `CATALOG_URL`）、#125（catalog 的库备份）、#126（catalog staging）、#128（web `ccab018` 晋级 staging）、#129（staging 的 web 设 `CATALOG_URL`）；infrastructure-live #30 / #31（`backup-s3`）。过关条件"dev → prod 上线，浏览 SLO 连续"还差 prod |
+| M2 | ✅ **dev / staging / prod 已上线**（prod 2026-11-23 15:33 JST 起 web 走 catalog）：storefront #10（catalog）、#11（web 走 catalog）；gitops-manifests #123–#126、#128、#129、#138（prod 的 `CATALOG_URL`）；infrastructure-live #30 / #31（`backup-s3`）。S1 收尾（2026-12-01）：api 的 SLO 退役（gitops-manifests #194，api 自 11-23 起无请求，SLI absent 误报）；删 api（gitops-manifests #195 + 本仓库删 `services/api`、`release-api`，由所有者合并） |
 | M3–M7 | 未开始 |
 
 ### 14.1 M2 / S1 的实施决定（2026-11-23）
@@ -455,6 +455,8 @@ UPDATE stock SET available = available - $qty, reserved = reserved + $qty
 3. catalog 在 staging / prod 健康之后：web 晋级 dev → staging → prod（交付看板 / promote 工作流，`image: ghcr.io/mierai/storefront-web`，版本 `ccab018` 或之后的；它不带 `CATALOG_URL` 时行为和 v1 一样，可以先晋级），然后 gitops-manifests 一个 PR 给 `storefront/overlays/staging` 加 `CATALOG_URL=http://catalog.catalog-staging.svc:8080`，浸泡后再一个 PR 给 prod 加 `…catalog-prod…`。每一步看 web-availability / web-latency（浏览 SLO 连续）和 catalog 的 browse-availability / browse-latency。
 4. 回滚：删掉那个环境的 `CATALOG_URL`（revert PR），web 回到 v1 的 api。
 5. prod 稳定之后（S1 收尾）：storefront 删 `services/api`、`release-api`；gitops-manifests 删 api 的 Deployment / Service / SLO（api-availability、api-latency）和 `services: api`；capacity 的 `workloads` 改成 web + catalog。
+
+> 状态（2026-12-01）：第 2–4 步 prod 已于 11-23 完成（gitops-manifests #138）。第 5 步：SLO 先退役（#194，已合并）；删 api 的 Deployment / Service / `services: api` 是 gitops-manifests #195，本仓库删 `services/api`、`release-api` 在 #195 之后合并。capacity 的 `workloads` 只能是 `[web]`（capacity.py 按 namespace 测，catalog 在自己的 namespace）。web 的 `API_URL` 和 v1 回退（`fromAPI`）留到下一次 web 发版一起删（单独删 env 会让 web 白滚一次）。
 
 ---
 
