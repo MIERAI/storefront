@@ -33,4 +33,4 @@ jobs:
         with:
           task: ${{ github.event_name == 'pull_request' && 'pr' || 'main' }}
           claude-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          run-usd: "1"
+          language: ja
